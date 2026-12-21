@@ -320,6 +320,11 @@
       { prefix: 'OTHER', name: 'Other / Unlisted', annualCost: 0, note: 'No annual fee' }
     ];
 
+    const MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
     const STORAGE_KEY = 'pass_tracker_secret_key';
     const passSelect = document.getElementById('passSelect');
     const authCard = document.getElementById('authCard');
@@ -337,6 +342,20 @@
 
     const formatGBP = n => `£${n % 1 === 0 ? n.toFixed(0) : n.toFixed(2)}`;
 
+    function isWithinLast12Months(monthStr) {
+      if (!monthStr) return true;
+      const parts = monthStr.trim().split(/\s+/);
+      const monthIdx = MONTHS.findIndex(m => m.toLowerCase() === parts[0].toLowerCase());
+      if (monthIdx === -1) return true;
+
+      const now = new Date();
+      const year = parts[1] ? parseInt(parts[1], 10) : now.getFullYear();
+      const entryDate = new Date(year, monthIdx, 1);
+
+      const cutoff = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+      return entryDate >= cutoff;
+    }
+
     function showLocked(errorText = '') {
       authCard.classList.remove('hidden');
       appContent.classList.add('hidden');
@@ -352,7 +371,8 @@
       authMsg.textContent = '';
     }
 
-    function render(entries) {
+    function render(allEntries) {
+      const entries = allEntries.filter(e => isWithinLast12Months(e.month));
       const totalAnnualCost = PASSES.reduce((sum, p) => sum + p.annualCost, 0);
       const totalValue = entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
       const net = totalValue - totalAnnualCost;
@@ -429,9 +449,9 @@
         showUnlocked();
         statusEl.textContent = 'Set API_URL';
         render([
-          { prefix: 'NT', venue: "Grey's Court", amount: 19, month: 'December', note: '' },
-          { prefix: 'WB', venue: 'Westonbirt', amount: 2.5, month: 'November', note: '(Shop)' },
-          { prefix: 'AF', venue: 'VAG', amount: 6, month: 'November', note: '' }
+          { prefix: 'NT', venue: "Grey's Court", amount: 19, month: 'December 2026', note: '' },
+          { prefix: 'WB', venue: 'Westonbirt', amount: 2.5, month: 'November 2026', note: '(Shop)' },
+          { prefix: 'AF', venue: 'VAG', amount: 6, month: 'November 2026', note: '' }
         ]);
         return;
       }
@@ -454,7 +474,8 @@
 
         showUnlocked();
         render(data.entries);
-        statusEl.textContent = `${data.entries.length} logged`;
+        const recentCount = data.entries.filter(e => isWithinLast12Months(e.month)).length;
+        statusEl.textContent = `${recentCount} logged (12m)`;
       } catch (err) {
         statusEl.textContent = 'Offline / error';
       }
