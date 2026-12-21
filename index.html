@@ -43,9 +43,27 @@
       font-weight: 700;
     }
 
+    .header-right {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
     .status {
       font-size: 0.8rem;
       color: var(--muted);
+    }
+
+    .lock-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 0;
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+      text-decoration: underline;
     }
 
     .card {
@@ -209,70 +227,90 @@
       color: var(--accent);
       min-height: 1.2em;
     }
+
+    .error { color: #b91c1c; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Pass Tracker</h1>
-      <span class="status" id="status">Loading…</span>
+      <div class="header-right">
+        <span class="status" id="status">Locked</span>
+        <button type="button" class="lock-link hidden" id="lockBtn">Lock</button>
+      </div>
     </header>
 
-    <div class="hero-stats">
-      <div class="stat-box">
-        <div class="stat-label">Total Visit Value</div>
-        <div class="stat-value" id="totalValue">£0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Net vs Annual Cost</div>
-        <div class="stat-value positive" id="netSavings">£0</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Log a visit</h2>
-      <form id="visitForm">
+    <div class="card" id="authCard">
+      <h2>Unlock Tracker</h2>
+      <form id="authForm">
         <div>
-          <label for="passSelect">Membership</label>
-          <select id="passSelect" required></select>
+          <label for="keyInput">Passphrase</label>
+          <input id="keyInput" type="password" placeholder="Enter your passphrase" autocomplete="current-password" required>
         </div>
-        <div class="row-2">
-          <div>
-            <label for="venueInput">Venue</label>
-            <input id="venueInput" type="text" placeholder="e.g. Grey's Court" required>
-          </div>
-          <div>
-            <label for="priceInput">Price (£)</label>
-            <input id="priceInput" type="number" step="0.01" min="0" placeholder="19" required>
-          </div>
-        </div>
-        <div>
-          <label for="noteInput">Note (optional)</label>
-          <input id="noteInput" type="text" placeholder="e.g. Shop, Car park">
-        </div>
-        <button type="submit" id="submitBtn">Add to Sheet</button>
-        <div class="msg" id="formMsg"></div>
+        <button type="submit">Unlock</button>
+        <div class="msg error" id="authMsg"></div>
       </form>
     </div>
 
-    <div class="card">
-      <h2>By Membership</h2>
-      <div id="passBreakdown"></div>
-    </div>
+    <div id="appContent" class="hidden">
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="stat-label">Total Visit Value</div>
+          <div class="stat-value" id="totalValue">£0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Net vs Annual Cost</div>
+          <div class="stat-value positive" id="netSavings">£0</div>
+        </div>
+      </div>
 
-    <div class="card">
-      <h2>Recent Visits</h2>
-      <ul class="visit-list" id="recentList"></ul>
+      <div class="card">
+        <h2>Log a visit</h2>
+        <form id="visitForm">
+          <div>
+            <label for="passSelect">Membership</label>
+            <select id="passSelect" required></select>
+          </div>
+          <div class="row-2">
+            <div>
+              <label for="venueInput">Venue</label>
+              <input id="venueInput" type="text" placeholder="e.g. Grey's Court" required>
+            </div>
+            <div>
+              <label for="priceInput">Price (£)</label>
+              <input id="priceInput" type="number" step="0.01" min="0" placeholder="19" required>
+            </div>
+          </div>
+          <div>
+            <label for="noteInput">Note (optional)</label>
+            <input id="noteInput" type="text" placeholder="e.g. Shop, Car park">
+          </div>
+          <button type="submit" id="submitBtn">Add to Sheet</button>
+          <div class="msg" id="formMsg"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>By Membership</h2>
+        <div id="passBreakdown"></div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Visits</h2>
+        <ul class="visit-list" id="recentList"></ul>
+      </div>
     </div>
   </div>
 
   <script>
-    // 1. Paste your deployed Google Apps Script Web App URL here:
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzP8C3DWlOlhlrfB2_bjwUp1miFT9wEaEwPGGZQ5M6k9fSIOZXvSzPqtEQfHRK8oyKHhw/execsß';
+    // 1. Your deployed Google Apps Script Web App URL:
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzP8C3DWlOlhlrfB2_bjwUp1miFT9wEaEwPGGZQ5M6k9fSIOZXvSzPqtEQfHRK8oyKHhw/exec';
 
-    // 2. Edit your actual membership costs here (annualCost is used for break-even)
+    // 2. Your actual membership costs (annualCost is used for break-even)
     const PASSES = [
-      { prefix: 'NT', name: 'National Trust', annualCost: 100.80, note: 'Monthly DD (~£8/mo)' },
+      { prefix: 'NT', name: 'National Trust', annualCost: 100.80, note: 'Monthly DD (£8.40/mo)' },
       { prefix: 'EH', name: 'English Heritage', annualCost: 84, note: 'Yearly' },
       { prefix: 'AF', name: 'ArtFund', annualCost: 65.25, note: 'Yearly' },
       { prefix: 'HH', name: 'Historic Houses', annualCost: 71, note: 'Yearly' },
@@ -281,7 +319,14 @@
       { prefix: 'OTHER', name: 'Other / Unlisted', annualCost: 0, note: 'No annual fee' }
     ];
 
+    const STORAGE_KEY = 'pass_tracker_secret_key';
     const passSelect = document.getElementById('passSelect');
+    const authCard = document.getElementById('authCard');
+    const appContent = document.getElementById('appContent');
+    const lockBtn = document.getElementById('lockBtn');
+    const statusEl = document.getElementById('status');
+    const authMsg = document.getElementById('authMsg');
+
     PASSES.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.prefix;
@@ -290,6 +335,21 @@
     });
 
     const formatGBP = n => `£${n % 1 === 0 ? n.toFixed(0) : n.toFixed(2)}`;
+
+    function showLocked(errorText = '') {
+      authCard.classList.remove('hidden');
+      appContent.classList.add('hidden');
+      lockBtn.classList.add('hidden');
+      statusEl.textContent = 'Locked';
+      authMsg.textContent = errorText;
+    }
+
+    function showUnlocked() {
+      authCard.classList.add('hidden');
+      appContent.classList.remove('hidden');
+      lockBtn.classList.remove('hidden');
+      authMsg.textContent = '';
+    }
 
     function render(entries) {
       const totalAnnualCost = PASSES.reduce((sum, p) => sum + p.annualCost, 0);
@@ -358,8 +418,14 @@
     }
 
     async function loadVisits() {
-      const statusEl = document.getElementById('status');
+      const key = localStorage.getItem(STORAGE_KEY) || '';
+      if (!key) {
+        showLocked();
+        return;
+      }
+
       if (API_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL') {
+        showUnlocked();
         statusEl.textContent = 'Set API_URL';
         render([
           { prefix: 'NT', venue: "Grey's Court", amount: 19, month: 'December', note: '' },
@@ -371,22 +437,49 @@
 
       try {
         statusEl.textContent = 'Syncing…';
-        const res = await fetch(API_URL);
+        const url = `${API_URL}?key=${encodeURIComponent(key)}`;
+        const res = await fetch(url);
         const data = await res.json();
-        if (data.ok) {
-          render(data.entries);
-          statusEl.textContent = `${data.entries.length} logged`;
+
+        if (!data.ok) {
+          if (data.error === 'Unauthorised') {
+            localStorage.removeItem(STORAGE_KEY);
+            showLocked('Incorrect passphrase.');
+          } else {
+            statusEl.textContent = 'Error';
+          }
+          return;
         }
+
+        showUnlocked();
+        render(data.entries);
+        statusEl.textContent = `${data.entries.length} logged`;
       } catch (err) {
         statusEl.textContent = 'Offline / error';
       }
     }
 
+    document.getElementById('authForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const key = document.getElementById('keyInput').value.trim();
+      if (!key) return;
+      localStorage.setItem(STORAGE_KEY, key);
+      document.getElementById('keyInput').value = '';
+      loadVisits();
+    });
+
+    lockBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      showLocked();
+    });
+
     document.getElementById('visitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const key = localStorage.getItem(STORAGE_KEY) || '';
       const btn = document.getElementById('submitBtn');
       const msg = document.getElementById('formMsg');
       const payload = {
+        key,
         prefix: passSelect.value,
         venue: document.getElementById('venueInput').value.trim(),
         amount: document.getElementById('priceInput').value,
