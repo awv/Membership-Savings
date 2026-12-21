@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pass Savings Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f6f4;
+      --card: #ffffff;
+      --text: #1c1d1f;
+      --muted: #66686c;
+      --border: #e5e5e0;
+      --accent: #1d5b4c;
+      --accent-soft: #e6f0ed;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .stat-value.positive { color: var(--accent); }
+
+    h2 {
+      font-size: 0.95rem;
+      margin: 0 0 12px 0;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    select, input, button {
+      width: 100%;
+      font-size: 1rem;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .pass-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .pass-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .pass-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .pass-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin: 3px 0 6px;
+    }
+
+    .bar-bg {
+      height: 8px;
+      background: #ecece7;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .bar-fill.under {
+      background: #c28d38;
+    }
+
+    .visit-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .visit-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .visit-list li:last-child { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+
+    .msg {
+      font-size: 0.85rem;
+      margin-top: 6px;
+      color: var(--accent);
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Pass Tracker</h1>
+      <span class="status" id="status">Loading…</span>
+    </header>
+
+    <div class="hero-stats">
+      <div class="stat-box">
+        <div class="stat-label">Total Visit Value</div>
+        <div class="stat-value" id="totalValue">£0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Net vs Annual Cost</div>
+        <div class="stat-value positive" id="netSavings">£0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Log a visit</h2>
+      <form id="visitForm">
+        <div>
+          <label for="passSelect">Membership</label>
+          <select id="passSelect" required></select>
+        </div>
+        <div class="row-2">
+          <div>
+            <label for="venueInput">Venue</label>
+            <input id="venueInput" type="text" placeholder="e.g. Grey's Court" required>
+          </div>
+          <div>
+            <label for="priceInput">Price (£)</label>
+            <input id="priceInput" type="number" step="0.01" min="0" placeholder="19" required>
+          </div>
+        </div>
+        <div>
+          <label for="noteInput">Note (optional)</label>
+          <input id="noteInput" type="text" placeholder="e.g. Shop, Car park">
+        </div>
+        <button type="submit" id="submitBtn">Add to Sheet</button>
+        <div class="msg" id="formMsg"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>By Membership</h2>
+      <div id="passBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Visits</h2>
+      <ul class="visit-list" id="recentList"></ul>
+    </div>
+  </div>
+
+  <script>
+    // 1. Paste your deployed Google Apps Script Web App URL here:
+    const API_URL = 'YOUR_APPS_SCRIPT_WEB_APP_URL';
+
+    // 2. Edit your actual membership costs here (annualCost is used for break-even)
+    const PASSES = [
+      { prefix: 'NT', name: 'National Trust', annualCost: 96, note: 'Monthly DD (~£8/mo)' },
+      { prefix: 'EH', name: 'English Heritage', annualCost: 75, note: 'Yearly' },
+      { prefix: 'AF', name: 'ArtFund', annualCost: 83, note: 'Yearly' },
+      { prefix: 'HH', name: 'Historic Houses', annualCost: 42, note: 'Yearly' },
+      { prefix: 'BM', name: 'British Museum', annualCost: 74, note: 'Yearly' },
+      { prefix: 'WB', name: 'Westonbirt', annualCost: 45, note: 'Yearly' },
+      { prefix: 'OTHER', name: 'Other / Unlisted', annualCost: 0, note: 'No annual fee' }
+    ];
+
+    const passSelect = document.getElementById('passSelect');
+    PASSES.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.prefix;
+      opt.textContent = p.prefix === 'OTHER' ? p.name : `${p.name} (${p.prefix})`;
+      passSelect.appendChild(opt);
+    });
+
+    const formatGBP = n => `£${n % 1 === 0 ? n.toFixed(0) : n.toFixed(2)}`;
+
+    function render(entries) {
+      const totalAnnualCost = PASSES.reduce((sum, p) => sum + p.annualCost, 0);
+      const totalValue = entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const net = totalValue - totalAnnualCost;
+
+      document.getElementById('totalValue').textContent = formatGBP(totalValue);
+      const netEl = document.getElementById('netSavings');
+      netEl.textContent = `${net >= 0 ? '+' : '-'}${formatGBP(Math.abs(net))}`;
+      netEl.className = 'stat-value' + (net >= 0 ? ' positive' : '');
+
+      // Breakdown per pass
+      const breakdownEl = document.getElementById('passBreakdown');
+      breakdownEl.innerHTML = '';
+
+      PASSES.forEach(p => {
+        const visits = entries.filter(e => e.prefix === p.prefix);
+        if (p.prefix === 'OTHER' && visits.length === 0) return;
+
+        const value = visits.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const div = document.createElement('div');
+        div.className = 'pass-item';
+
+        if (p.annualCost > 0) {
+          const pct = Math.min(100, Math.round((value / p.annualCost) * 100));
+          const diff = value - p.annualCost;
+          div.innerHTML = `
+            <div class="pass-top">
+              <span>${p.name}</span>
+              <span>${formatGBP(value)} / ${formatGBP(p.annualCost)}</span>
+            </div>
+            <div class="pass-sub">
+              <span>${visits.length} visit${visits.length === 1 ? '' : 's'} · ${p.note}</span>
+              <span>${diff >= 0 ? formatGBP(diff) + ' ahead' : formatGBP(Math.abs(diff)) + ' to go'}</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill ${diff >= 0 ? '' : 'under'}" style="width: ${pct}%"></div>
+            </div>
+          `;
+        } else {
+          div.innerHTML = `
+            <div class="pass-top">
+              <span>${p.name}</span>
+              <span>${formatGBP(value)}</span>
+            </div>
+            <div class="pass-sub">
+              <span>${visits.length} visit${visits.length === 1 ? '' : 's'} · ${p.note}</span>
+            </div>
+          `;
+        }
+        breakdownEl.appendChild(div);
+      });
+
+      // Recent visits (latest 15)
+      const listEl = document.getElementById('recentList');
+      listEl.innerHTML = '';
+      entries.slice(0, 15).forEach(e => {
+        const noteTag = e.note ? ` <small style="color:#66686c">${e.note}</small>` : '';
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span><span class="badge">${e.prefix}</span>${e.venue}${noteTag} <small style="color:#66686c">· ${e.month}</small></span>
+          <strong>${formatGBP(Number(e.amount))}</strong>
+        `;
+        listEl.appendChild(li);
+      });
+    }
+
+    async function loadVisits() {
+      const statusEl = document.getElementById('status');
+      if (API_URL === 'YOUR_APPS_SCRIPT_WEB_APP_URL') {
+        statusEl.textContent = 'Set API_URL';
+        render([
+          { prefix: 'NT', venue: "Grey's Court", amount: 19, month: 'December', note: '' },
+          { prefix: 'WB', venue: 'Westonbirt', amount: 2.5, month: 'November', note: '(Shop)' },
+          { prefix: 'AF', venue: 'VAG', amount: 6, month: 'November', note: '' }
+        ]);
+        return;
+      }
+
+      try {
+        statusEl.textContent = 'Syncing…';
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.ok) {
+          render(data.entries);
+          statusEl.textContent = `${data.entries.length} logged`;
+        }
+      } catch (err) {
+        statusEl.textContent = 'Offline / error';
+      }
+    }
+
+    document.getElementById('visitForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const msg = document.getElementById('formMsg');
+      const payload = {
+        prefix: passSelect.value,
+        venue: document.getElementById('venueInput').value.trim(),
+        amount: document.getElementById('priceInput').value,
+        note: document.getElementById('noteInput').value.trim()
+      };
+
+      btn.disabled = true;
+      msg.textContent = 'Saving…';
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('venueInput').value = '';
+        document.getElementById('priceInput').value = '';
+        document.getElementById('noteInput').value = '';
+        msg.textContent = `Added ${payload.prefix === 'OTHER' ? '' : payload.prefix + ' - '}${payload.venue} — £${payload.amount}`;
+        setTimeout(loadVisits, 800);
+      } catch (err) {
+        msg.textContent = 'Could not save—check API_URL.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadVisits();
+  </script>
+</body>
+</html>
